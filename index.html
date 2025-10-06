@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Corrosion & Polarization Interactive Guide</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -22,18 +22,274 @@
         }
       }
     </script>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
-  }
-}
-</script>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
 </head>
-  <body>
+<body>
     <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
-  </body>
+
+    <script type="text/babel">
+    
+    // Component: FieldNote
+    const FieldNote = ({ children }) => {
+      return (
+        <div className="bg-gray-800/50 border-l-4 border-brand-secondary p-4 my-6 rounded-r-lg not-prose">
+          <div className="flex items-start">
+            <div className="flex-shrink-0">
+             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-brand-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+            </div>
+            <div className="ml-4">
+              <p className="text-lg font-bold text-brand-secondary">Nota de Campo</p>
+              <div className="text-brand-text-muted mt-2">{children}</div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Component: StyledTable
+    const StyledTable = ({ headers, rows }) => {
+      return (
+        <div className="overflow-x-auto my-6 not-prose">
+          <table className="min-w-full divide-y-2 divide-gray-700 bg-brand-surface text-sm">
+            <thead className="ltr:text-left rtl:text-right">
+              <tr>
+                {headers.map((header, index) => (
+                  <th key={index} className="whitespace-nowrap px-4 py-3 font-medium text-brand-text bg-gray-800/70">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-700">
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex} className="whitespace-pre-wrap px-4 py-4 text-brand-text-muted align-top">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    };
+
+    // Component: ProgressBar
+    const ProgressBar = ({ current, total }) => {
+      const progressPercentage = total > 0 ? ((current + 1) / total) * 100 : 0;
+      return (
+        <div className="w-full bg-gray-700 rounded-full h-2.5">
+          <div
+            className="bg-brand-primary h-2.5 rounded-full transition-all duration-300 ease-out"
+            style={{ width: `${progressPercentage}%` }}
+          ></div>
+        </div>
+      );
+    };
+
+    // Component: ContentPage
+    const ContentPage = ({ page }) => {
+      return (
+        <article className="prose prose-invert max-w-none prose-h2:text-brand-primary prose-h3:text-cyan-500 prose-strong:text-brand-secondary prose-a:text-brand-primary hover:prose-a:text-cyan-500">
+          {page.title && <h1>{page.title}</h1>}
+          <div>{page.content}</div>
+        </article>
+      );
+    };
+
+    // Component: Navigation
+    const Navigation = ({ currentPage, totalPages, onPrev, onNext, onGoToPage }) => {
+      const [inputValue, setInputValue] = React.useState((currentPage + 1).toString());
+
+      React.useEffect(() => {
+        setInputValue((currentPage + 1).toString());
+      }, [currentPage]);
+
+      const handleInputChange = (e) => setInputValue(e.target.value);
+
+      const handleGoToPage = () => {
+        const page = parseInt(inputValue, 10);
+        if (!isNaN(page) && page >= 1 && page <= totalPages) {
+          onGoToPage(page - 1);
+        } else {
+          setInputValue((currentPage + 1).toString());
+        }
+      };
+      
+      const handleKeyDown = (e) => {
+        if (e.key === 'Enter') {
+            handleGoToPage();
+            e.target.blur();
+        }
+      };
+
+      const isFirstPage = currentPage === 0;
+      const isLastPage = currentPage === totalPages - 1;
+
+      const buttonBaseClasses = "px-4 py-2 rounded-md font-semibold text-white transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-brand-bg";
+      const enabledClasses = "bg-brand-primary hover:bg-cyan-500 focus:ring-cyan-400";
+      const disabledClasses = "bg-gray-600 cursor-not-allowed opacity-50";
+
+      return (
+        <div className="flex justify-between items-center">
+          <div className="flex gap-4">
+            <button
+              onClick={() => onGoToPage(0)}
+              disabled={isFirstPage}
+              className={`${buttonBaseClasses} ${isFirstPage ? disabledClasses : enabledClasses} px-3 sm:px-4`}
+              aria-label="Volver al inicio"
+            >
+              &lt;&lt;&lt;
+            </button>
+            <button
+              onClick={onPrev}
+              disabled={isFirstPage}
+              className={`${buttonBaseClasses} ${isFirstPage ? disabledClasses : enabledClasses} px-3 sm:px-4`}
+              aria-label="Página anterior"
+            >
+              &lt;
+            </button>
+          </div>
+          <span className="text-brand-text-muted font-medium flex items-center gap-2">
+            Página
+            <input 
+              type="number" 
+              value={inputValue}
+              onChange={handleInputChange}
+              onBlur={handleGoToPage}
+              onKeyDown={handleKeyDown}
+              className="w-16 text-center bg-gray-800 border border-gray-600 rounded-md focus:ring-brand-primary focus:border-brand-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              aria-label="Número de página"
+              min="1"
+              max={totalPages}
+            />
+            de {totalPages}
+          </span>
+          <div className="flex gap-4">
+            <button
+              onClick={onNext}
+              disabled={isLastPage}
+              className={`${buttonBaseClasses} ${isLastPage ? disabledClasses : enabledClasses} px-3 sm:px-4`}
+              aria-label="Página siguiente"
+            >
+              &gt;
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    // Data: lessonContent
+    const lessonContent = [ 
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">¿Qué es la Polarización?</h2> <p>Como especialistas de campo, medimos potenciales constantemente. Pero ¿qué significa realmente ese número? Este módulo se enfoca en que el potencial medido no es estático; es el resultado dinámico del combate que libramos contra la corrosión.</p> <h3><strong>1.1 Desglosando el Diagrama de Evans: El Campo de Batalla Electroquímico</strong></h3> <p>El Diagrama de Evans que se muestra en la Fig 1.15 es más que un simple gráfico; es un mapa de la corrosión y su mitigación. Vamos a analizarlo a fondo.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama1.png" alt="Diagrama de Polarización (Evans)" className="bg-white p-2 rounded max-w-sm w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.15 Diagrama de Polarización (Diagrama de Evans)</figcaption> </div> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Curvas y Potencial</h2> <ul> <li><strong>Curva Catódica (superior):</strong> Representa la reacción de reducción (generalmente de oxígeno en suelos neutros). Su pendiente nos indica cuán "fácil" es que la reacción ocurra.</li> <li><strong>Curva Anódica (inferior):</strong> Representa la reacción de oxidación (el metal de la tubería perdiendo electrones y corroyéndose). Su pendiente indica la resistencia de la tubería a corroerse.</li> </ul> <h3><strong>El Potencial Mixto o de Corrosión (E_M):</strong></h3> <ul> <li>Este es el potencial que medimos con un voltímetro en una tubería <strong>sin protección catódica</strong>.</li> <li><strong>Concepto Clave:</strong> No es un potencial fundamental del metal, sino el <strong>punto de equilibrio</strong> donde la velocidad de oxidación (corrosión) es exactamente igual a la velocidad de reducción. En este punto, la corriente anódica total es igual a la corriente catódica total. La magnitud de esta corriente es la <strong>corriente de corrosión (I_CORR)</strong>.</li> </ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Objetivo de la Protección Catódica</h2> <p>Nuestro trabajo con la PC es inyectar una corriente externa (desde un rectificador o un ánodo galvánico) que fuerce el potencial de toda la superficie de la tubería a moverse hacia valores más negativos, siguiendo la curva de polarización catódica.</p> <p>El objetivo final es desplazar el potencial de la estructura a un valor tan negativo que incluso el punto más anódico (E_OA) ya no pueda disolver metal. En ese momento, <strong>hemos eliminado por completo la curva anódica</strong>. Toda la superficie se ha convertido en un cátodo neto, y la corrosión se detiene.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Conectando con Criterios NACE</h2> <p>Los criterios de la NACE SP0169-2024, Sección 6.2, no son reglas arbitrarias. Son umbrales prácticos que indican que hemos logrado una polarización suficiente.</p> <h3><strong>Criterio de -850 mV (CSE) Polarizado:</strong></h3> <p><strong>Base Técnica:</strong> Para el acero al carbono, un potencial polarizado de -850 mV vs CSE es termodinámicamente tan bajo que la reacción de oxidación (disolución del hierro) se vuelve energéticamente desfavorable. En esencia, hacemos que sea "más fácil" para la superficie del metal aceptar electrones para la reducción de oxígeno que ceder electrones para corroerse.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Criterio de Desplazamiento de 100 mV</h2> <ul> <li><strong>Base Técnica:</strong> Este criterio mide directamente el cambio de potencial desde el estado nativo (sin PC) hasta el estado protegido. Un desplazamiento de 100 mV ha demostrado empíricamente ser suficiente para reducir significativamente la velocidad de corrosión en la mayoría de los casos.</li> <li><strong>Aplicación Práctica:</strong> Es especialmente útil en entornos donde el potencial nativo del acero es inusualmente negativo (p. ej., en suelos anaeróbicos), donde alcanzar -850 mV podría requerir una corriente excesiva. Es la prueba más pura de que nuestro sistema de PC está <em>causando</em> un efecto protector.</li> </ul> <FieldNote> <p>En un proyecto en una zona industrial, teníamos una tubería con un potencial nativo de -780 mV vs CSE. El sistema de PC apenas lograba llevarla a -860 mV OFF. El cliente estaba preocupado por el escaso margen. Sin embargo, al medir el desplazamiento de polarización, vimos que era de 80 mV, lo cual no cumplía el criterio de 100 mV. En lugar de simplemente aumentar la corriente, investigamos y encontramos un contacto accidental con una estructura de acero inoxidable. Al aislarla, el potencial nativo se fue a -650 mV y con la misma corriente alcanzamos -950 mV OFF, cumpliendo ambos criterios holgadamente. Entender la polarización nos llevó a la causa raíz en lugar de solo tratar el síntoma.</p> </FieldNote> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Tipos de Polarización y Tabla Comparativa</h2> <p>Saber si la polarización es por <strong>activación</strong> o por <strong>concentración</strong> es como saber si un motor no arranca por falta de chispa o por falta de combustible. Esencial para el diagnóstico.</p> <StyledTable headers={["Característica", "Polarización por Activación", "Polarización por Concentración"]} rows={[ ["<strong>Analogía</strong>", "La \"chispa\" inicial. La energía necesaria para que la reacción comience.", "Falta de \"combustible\" (reactivos) o exceso de \"humo\" (productos)."], ["<strong>Controla la Reacción</strong>", "La velocidad de la transferencia de electrones en la superficie del metal.", "La velocidad de difusión (movimiento) de iones hacia y desde la superficie."], ["<strong>Cuándo Predomina</strong>", "Al inicio de la aplicación de PC. En superficies muy limpias. En electrolitos con abundancia de reactivos (ej. agua muy aireada).", "Después de un tiempo de aplicada la PC. En electrolitos estancados, de baja difusión (arcillas), o bajo revestimientos despegados."], ["<strong>Comportamiento en Campo</strong>", "Se requiere un aumento significativo de corriente para lograr un pequeño cambio en el potencial. La curva de potencial vs. corriente es relativamente plana.", "Un pequeño aumento de corriente provoca un gran cambio en el potencial. La curva de potencial vs. corriente es muy pronunciada."], ["<strong>Ejemplo Práctico</strong>", "Proteger una rejilla de acero nueva en la toma de agua de mar. Hay tanto oxígeno que la limitación es la propia reacción.", "Proteger una tubería en lodo anóxico. La falta de oxígeno limita la reacción casi de inmediato; se polariza muy rápido con poca corriente."] ]} /> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Polarización por Concentración</h2> <h3><strong>El Factor Clave en Campo</strong></h3> <p>Para un técnico, el 90% de las variaciones inexplicables en las lecturas se deben a cambios en la polarización por concentración.</p> <p><strong>El Rol del Oxígeno:</strong> En suelos y aguas con pH neutro, la reacción catódica principal es la reducción de oxígeno: O₂ + 2H₂O + 4e⁻ → 4OH⁻</p> <ul> <li><strong>Suelos Arenosos y Bien Drenados:</strong> El oxígeno se difunde fácilmente. La polarización por concentración es baja. Se necesita más corriente para alcanzar el potencial de protección.</li> <li><strong>Suelos Arcillosos y Compactos:</strong> El oxígeno se difunde con dificultad. La polarización por concentración es alta. Se necesita menos corriente para proteger. Esto explica por qué los requerimientos de corriente pueden variar drásticamente a lo largo de un mismo gasoducto.</li> </ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Efecto de los Productos de Reacción</h2> <p>La reacción catódica produce iones hidroxilo (OH-), lo que aumenta el pH en la superficie de la tubería. Un pH muy alto puede dañar ciertos revestimientos (saponificación).</p> <p>En aguas duras o en el mar, estos iones OH- reaccionan con los iones de Calcio (Ca²⁺) y Magnesio (Mg²⁺) para formar depósitos calcáreos (CaCO₃, Mg(OH)₂).</p> <h3><strong>Importancia Práctica:</strong></h3> <p>Este depósito actúa como una barrera física, dificultando aún más la llegada de oxígeno. Esto aumenta la polarización por concentración y, con el tiempo, reduce la cantidad de corriente necesaria. Es un fenómeno de "autoprotección asistida".</p> <FieldNote><p>En una plataforma marina, el sistema de PC por corriente impresa se diseñó para una alta demanda. Durante el primer año, operaba casi al máximo. En la inspección del segundo año, los técnicos notaron que la corriente había disminuido un 30%, pero los potenciales seguían siendo excelentes. No era una falla. Era la formación de un depósito calcáreo denso que actuaba como un revestimiento natural, aumentando la polarización por concentración y reduciendo la necesidad de corriente. Entender esto evitó un 'ajuste' innecesario.</p></FieldNote> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Análisis de Curvas de Polarización</h2> <p>El gráfico de la Figura 1.16 es uno de los más reveladores. Es una "hoja de ruta" de lo que le sucede electroquímicamente a una superficie de acero a medida que aplicamos niveles crecientes de protección catódica en diferentes condiciones.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama2.png" alt="Curvas de Polarización en soluciones aereadas y desaereadas" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.16 Curvas de Polarización en Soluciones Aereadas y Desaireadas (pH 7)</figcaption> </div> <p>Muestra cómo cambia el Potencial a medida que aumentamos la Densidad de Corriente en dos escenarios: uno con abundante oxígeno ("20% O₂") y otro sin oxígeno ("Argon Saturated").</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">La Curva Superior (con Oxígeno)</h2> <div className="my-6 flex flex-col items-center"> <img src="diagrama2.png" alt="Curvas de Polarización en soluciones aereadas y desaereadas" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.16 (Referencia)</figcaption> </div> <p>Esta curva representa la mayoría de las condiciones de campo y se divide en tres etapas claras:</p> <ol> <li><strong>Reducción de Oxígeno (Control por Activación):</strong> A bajas corrientes, hay mucho oxígeno. La velocidad de reacción está limitada por la energía necesaria (polarización por activación). Un gran aumento de corriente produce solo un pequeño cambio en el potencial.</li> <li><strong>Reducción de Oxígeno (Control por Concentración):</strong> Al aumentar la corriente, el oxígeno se consume más rápido de lo que llega. La reacción está "hambrienta" de oxígeno. Se observa una caída vertical ("acantilado") en la curva: un pequeño cambio de corriente provoca un cambio masivo de potencial.</li> <li><strong>Electrólisis del Agua (Control por Activación):</strong> Si forzamos el potencial a ser aún más negativo (aprox. -1.1 V vs CSE), se activa una nueva reacción: la electrólisis del agua para formar hidrógeno (2H₂O + 2e⁻ → H₂ + 2OH⁻). La curva se aplana de nuevo.</li> </ol> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Curva Inferior y Consecuencias</h2> <div className="my-6 flex flex-col items-center"> <img src="diagrama2.png" alt="Curvas de Polarización en soluciones aereadas y desaereadas" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.16 (Referencia)</figcaption> </div><h3><strong>La Curva Inferior (sin Oxígeno)</strong></h3> <p>En un ambiente sin oxígeno, la única reacción catódica posible desde el principio es la evolución de hidrógeno a partir del agua. Como el agua es abundante, la reacción está bajo control por activación en todo su rango, y la curva es relativamente suave, sin el "acantilado" característico.</p> <h3><strong>Consecuencias Prácticas</strong></h3> <p><strong>El "Plató" de los -850 mV:</strong> El criterio de NACE no es una coincidencia. Observe en la curva superior que -0.850 V se encuentra justo al inicio de la zona de control por concentración. En este punto, hemos forzado a la reacción catódica a trabajar tan duro que está empezando a quedarse sin "combustible" (oxígeno), asegurando una mitigación efectiva de la corrosión.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Suelos y Sobreprotección</h2> <h3><strong>Comportamiento Diferente de los Suelos</strong></h3> <ul> <li><strong>Suelos bien aireados (curva superior):</strong> Se requiere una densidad de corriente relativamente alta para alcanzar -850 mV porque el abundante oxígeno "lucha" contra la polarización.</li> <li><strong>Suelos anóxicos/arcillosos (curva inferior):</strong> Sin oxígeno, se necesita menos corriente para alcanzar un potencial muy negativo. Sin embargo, hay que tener en cuenta el riesgo de MIC (Corrosión Influenciada por Microorganismos).</li> </ul> <h3><strong>El Límite de la Sobreprotección</strong></h3> <p>A potenciales más negativos que -1.1 V vs CSE, la reacción dominante es la producción de gas hidrógeno, lo cual es importante por dos razones:</p> <ol> <li><strong>Daño al Revestimiento:</strong> La formación de burbujas de hidrógeno bajo el revestimiento puede causar desprendimiento catódico (cathodic disbondment).</li> <li><strong>Fragilización por Hidrógeno:</strong> En aceros de alta resistencia, los átomos de hidrógeno pueden penetrar en el metal y causar fragilización, llevando a fallas.</li> </ol> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">La Caída de Voltaje (IR Drop)</h2> <p>Recuerden, el voltímetro no miente, pero puede ser engañado por la caída de IR. Nuestro trabajo es medir el potencial verdadero, no el artefacto creado por la corriente de prueba.</p> <h3><strong>Los Componentes de la "R"</strong></h3> <p>Cuando hablamos de la resistencia (R) en la fórmula E_IR = I x R, es la suma de varias resistencias:</p> <ul> <li><strong>Resistencia del Electrolito:</strong> La principal contribuyente. Depende de la resistividad del suelo y la distancia entre la tubería y el electrodo de referencia.</li> <li><strong>Resistencia del Revestimiento:</strong> La corriente debe pasar a través de los defectos del revestimiento.</li> <li><strong>Resistencia de Contacto:</strong> La resistencia entre la punta del electrodo y el suelo. Un mal contacto puede introducir un error significativo.</li> </ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Anatomía de la Curva de Decaimiento</h2> <p>La curva de decaimiento al interrumpir la corriente es la "radiografía" de nuestro sistema.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama3.png" alt="Curva de decaimiento de potencial" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura: Curva de Decaimiento</figcaption> </div> <ol> <li><strong>Potencial "ON":</strong> Lectura estable con PC aplicada. Incluye el potencial polarizado + toda la caída de IR.</li> <li><strong>La Caída Instantánea (IR Drop):</strong> En el instante en que I=0, el componente I x R desaparece. Es el salto vertical en la curva.</li></ol></>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Anatomía de la Curva (Continuación)</h2> <div className="my-6 flex flex-col items-center"> <img src="diagrama3.png" alt="Curva de decaimiento de potencial" className="bg-white p-2 rounded max-w-lg w-full" /></div> <ol start="3"> <li><strong>El "Spike" (Pico Inductivo/Capacitivo):</strong> Inmediatamente después del corte, hay un breve pico o "rebote" por la descarga de energía almacenada. ¡Medir en este punto es un error!</li> <li><strong>Potencial "Instant-Off" (Potencial Polarizado):</strong> Es la lectura que se toma inmediatamente después de que el "spike" se ha disipado. <strong>Este es el valor que comparamos con los criterios de NACE.</strong></li> <li><strong>Decaimiento de la Polarización:</strong> La lenta caída del potencial desde el valor "Instant-Off" de regreso hacia el potencial nativo.</li> </ol> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Desafíos Prácticos de Medición</h2> <p>Obtener una lectura "OFF" limpia es a menudo un desafío.</p> <h3><strong>Fuentes de Corriente No Interrumpibles:</strong></h3> <ul> <li><strong>Ánodos Galvánicos:</strong> Si están conectados directamente a la tubería, seguirán drenando corriente durante el ciclo "OFF" del rectificador, dejando una caída de IR residual.</li> <li><strong>Corrientes Vagabundas/Telúricas:</strong> Estas corrientes externas no se interrumpen con nuestro sistema, y su caída IR se superpone a nuestras mediciones.</li> </ul> <h3><strong>El Uso de Cupones de PC:</strong></h3> <p>Un cupón es una pequeña pieza del mismo metal que la tubería. Para medir, desconectamos el cupón y medimos su potencial. Como el cupón es pequeño y el electrodo está cerca, la caída de IR es mínima, dándonos una excelente indicación del nivel de polarización.</p> <FieldNote><p>Teníamos una tubería bajo una línea de alta tensión. Las lecturas 'OFF' eran erráticas. Usando un osciloscopio, vimos un 'spike' masivo de más de 500 ms por la inducción AC/DC. El data-logger del técnico medía en medio de ese pico. Ajustamos el tiempo de lectura 'OFF' del equipo para medir después de 1 segundo del corte, y los potenciales se normalizaron. Sin entender la curva, habríamos aceptado datos falsos.</p></FieldNote></>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Factores que Afectan la Polarización</h2> <p>Entender estos factores permite predecir el comportamiento de un sistema y diagnosticar lecturas "extrañas".</p> <h3><strong>4.1 Temperatura</strong></h3> <p><strong>Principio:</strong> Un aumento en la temperatura acelera las reacciones químicas. Esto disminuye la polarización (efecto despolarizante) y, por lo tanto, aumenta la corriente de corrosión y la corriente de protección necesaria.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama4.png" alt="Efecto de la Temperatura en la Polarización" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.17 Efecto de la Temperatura</figcaption> </div> <p>El diagrama muestra que a mayor temperatura (T₃), las curvas se "aplanan" y el punto de intersección se desplaza a la derecha, significando una <strong>mayor corriente de corrosión (I@T₃)</strong>.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Implicaciones de la Temperatura</h2> <h3><strong>Implicaciones en Campo:</strong></h3> <ul> <li><strong>Variaciones Diarias/Estacionales:</strong> Es normal que los potenciales sean ligeramente menos negativos durante la tarde (más calor) que durante la mañana (más frío).</li> <li><strong>Demanda de Corriente:</strong> Un rectificador en modo de potencial constante entregará más corriente en verano que en invierno para mantener el mismo nivel de protección.</li> <li><strong>Tuberías Calientes:</strong> Las líneas aguas abajo de una estación de compresión o que transportan productos calientes requieren significativamente más corriente de PC para lograr la polarización adecuada.</li> </ul> <FieldNote><p>¿Ha notado que un potencial "ON" es de -1.150 V a las 7 AM, pero a las 2 PM es de -1.050 V? Es el efecto de la temperatura. El aumento de la temperatura del suelo durante el día causa una despolarización, resultando en una lectura de potencial menos negativa.</p></FieldNote></>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Movimiento del Electrolito</h2> <h3><strong>4.2 Movimiento del Electrolito (Agitación)</strong></h3> <p><strong>Principio:</strong> El movimiento del electrolito (agua, lodo) sobre la superficie del metal disminuye la polarización por concentración.</p> <p><strong>Base Conceptual:</strong> El movimiento barre los productos de la reacción (iones OH⁻) y repone constantemente los reactivos (oxígeno), facilitando la reacción catódica y despolarizando la superficie.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama5.png" alt="Efecto del Movimiento del Electrolito" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.18 Efecto del Movimiento</figcaption> </div> <h3><strong>Implicaciones en Campo:</strong></h3> <ul><li><strong>Cruces de Ríos vs. Pantanos:</strong> Una tubería en un río de corriente rápida necesitará mucha más corriente que una en agua estancada.</li><li><strong>Zonas de Marea:</strong> La demanda de corriente fluctuará a medida que la marea sube y baja.</li><li><strong>Entorno Marino:</strong> Las estructuras en la zona de rompiente de las olas (splash zone) sufren una despolarización extrema y requieren las densidades de corriente más altas.</li></ul></>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Concentración de Oxígeno</h2> <h3><strong>4.3 Concentración de Reactivos (Oxígeno)</strong></h3> <p><strong>Principio:</strong> Una mayor concentración de oxígeno disminuye la polarización catódica. El oxígeno es el "combustible" que impulsa la reacción.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama6.png" alt="Efecto de la Concentración de Oxígeno" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.20 Efecto de la Concentración de Oxígeno</figcaption> </div> <p>Con más oxígeno (O₃), la curva catódica se desplaza hacia arriba y se aplana, lo que resulta en una corriente de corrosión (I@O₃) mucho mayor. Un aumento en la disponibilidad de oxígeno aumenta drásticamente la velocidad de corrosión.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Implicaciones del Oxígeno en Campo</h2> <p>Este diagrama es la clave para entender por qué la "agresividad" de un entorno no depende solo de la resistividad.</p> <ul><li><strong>Suelos Arenosos vs. Arcillosos:</strong> Los suelos arenosos permiten una fácil difusión del oxígeno ("Alta Concentración"), haciéndolos más corrosivos y de alta demanda de corriente. Los suelos arcillosos dificultan la difusión ("Baja Concentración"), por lo que son menos corrosivos y de baja demanda.</li><li><strong>Interfaz Tierra-Aire:</strong> Es un punto de corrosión severo porque la tubería tiene acceso a una cantidad casi ilimitada de oxígeno, creando una potente celda de aeración diferencial.</li><li><strong>Línea de Flotación en Tanques:</strong> El mismo fenómeno ocurre en la línea de flotación, donde el contacto con el aire y el agua maximiza la disponibilidad de oxígeno, provocando corrosión justo debajo de la línea de agua.</li></ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Efecto del pH</h2> <h3><strong>4.3 Concentración de Reactivos (pH)</strong></h3> <p><strong>Principio:</strong> Un pH más bajo (más ácido, mayor concentración de iones H⁺) disminuye la polarización catódica.</p> <div className="my-6 flex flex-col items-center"> <img src="diagrama7.png" alt="Efecto del pH en la Polarización Catódica" className="bg-white p-2 rounded max-w-lg w-full" /> <figcaption className="text-sm text-brand-text-muted mt-2">Figura 1.21 Efecto del pH</figcaption> </div> <p>A un pH más bajo (pH₃), hay abundancia de iones H⁺ como "combustible" para la reacción de hidrógeno. Esto causa una fuerte despolarización, aplanando la curva y aumentando drásticamente la corriente de corrosión (I@pH₃).</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Implicaciones del pH en Campo</h2> <ul><li><strong>Suelos Ácidos (pH {'<'} 5.5):</strong> Son intrínsecamente muy agresivos y requieren altas densidades de corriente para su protección.</li><li><strong>Corrosión por Microorganismos (MIC):</strong> Ciertas bacterias (SRB) producen subproductos ácidos, reduciendo drásticamente el pH local en la superficie de la tubería. Por ello, NACE SP0169 sugiere que -850 mV puede no ser suficiente en estos ambientes, requiriendo potenciales más negativos (ej. -950 mV).</li><li><strong>Efecto Beneficioso de la PC:</strong> La protección catódica, al producir iones OH⁻, aumenta el pH en la interfaz, lo que ayuda a la polarización y crea una capa superficial alcalina protectora.</li></ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Relación de Áreas (Cátodo/Ánodo)</h2> <h3><strong>4.4 El Principio de Densidad de Corriente</strong></h3> <p><strong>Principio:</strong> La polarización es una función de la <strong>densidad de corriente (A/m²)</strong>, no solo de la corriente total. La misma cantidad de corriente concentrada en un área pequeña tendrá un efecto mucho mayor.</p> <ul><li><strong>Tubería Revestida:</strong> Requiere muy poca corriente total porque esa corriente se concentra en los pequeños defectos (holidays). Esto crea una densidad de corriente local muy alta que polariza rápidamente esos puntos.</li></ul> <h3><strong>El Peligro del "Ánodo Pequeño / Cátodo Grande"</strong></h3> <p>Sin PC, un pequeño defecto en un revestimiento es extremadamente peligroso. El defecto es un ánodo muy pequeño, mientras que el resto de la tubería actúa como un cátodo enorme. Esto enfoca toda la corriente de corrosión en el pequeño defecto, causando una penetración por picadura (pitting) muy rápida y profunda.</p> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Resistividad del Electrolito</h2> <h3><strong>4.5 El Camino de la Corriente</strong></h3> <p><strong>Principio:</strong> La resistividad afecta la capacidad del circuito para conducir corriente. Una alta resistividad aumenta la resistencia total del circuito de PC.</p> <p><strong>Base Conceptual:</strong> La corriente debe viajar a través del suelo desde el ánodo hasta la tubería. Si el suelo tiene alta resistividad, se opondrá más al paso de la corriente.</p> <h3><strong>Implicaciones en Campo:</strong></h3> <ul><li><strong>Diseño del Sistema:</strong> En suelos de baja resistividad (ej. 1,000 ohm-cm), los ánodos galvánicos funcionan bien. En suelos de alta resistividad (ej. 50,000 ohm-cm), se requiere un sistema de corriente impresa con un alto voltaje de salida.</li><li><strong>Caída de IR:</strong> En suelos de alta resistividad, la componente "R" es muy grande. Esto hace que la diferencia entre los potenciales "ON" y "OFF" sea enorme, y la medición "OFF" se vuelve absolutamente crítica.</li></ul> </>) },
+        { title: '', content: (<> <h2 className="!text-3xl !font-semibold !text-brand-primary !mt-0">Lección Final de Campo</h2> <p>La siguiente nota de campo resume por qué entender todos estos factores ambientales es tan importante como tomar las mediciones eléctricas.</p> <FieldNote><p>Un error común es asumir que una tubería es homogénea. En un tramo de 5 km, pasé de una arcilla salina de 500 ohm-cm a una cresta rocosa de 100,000 ohm-cm y de vuelta a la arcilla. El sistema de PC fue diseñado para la arcilla. En las inspecciones, la zona rocosa estaba completamente desprotegida (-550 mV OFF), mientras que las zonas de arcilla estaban sobreprotegidas (-1,400 mV OFF). <strong>La resistividad dictaba todo el comportamiento del sistema.</strong> Esto demuestra que entender y medir los factores ambientales es tan importante como medir los potenciales.</p></FieldNote> </>) }
+    ];
+
+    // Main App Component
+    const App = () => {
+      const [currentPage, setCurrentPage] = React.useState(0);
+      const [isTransitioning, setIsTransitioning] = React.useState(false);
+      const totalPages = lessonContent.length;
+
+      const handleNavigation = (direction) => {
+        setIsTransitioning(true);
+        setTimeout(() => {
+          if (direction === 'next' && currentPage < totalPages - 1) {
+            setCurrentPage(prev => prev + 1);
+          } else if (direction === 'prev' && currentPage > 0) {
+            setCurrentPage(prev => prev - 1);
+          }
+          setIsTransitioning(false);
+        }, 200);
+      };
+
+      const handleNextPage = () => handleNavigation('next');
+      const handlePrevPage = () => handleNavigation('prev');
+
+      const handleGoToPage = (pageNumber) => {
+        if (pageNumber >= 0 && pageNumber < totalPages && pageNumber !== currentPage) {
+          setIsTransitioning(true);
+          setTimeout(() => {
+            setCurrentPage(pageNumber);
+            setIsTransitioning(false);
+          }, 200);
+        }
+      };
+
+      React.useEffect(() => {
+        const handleKeyDown = (event) => {
+          if (document.activeElement?.tagName === 'INPUT') return;
+          if (event.key === 'ArrowRight') handleNextPage();
+          if (event.key === 'ArrowLeft') handlePrevPage();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [currentPage]);
+
+      const currentContent = lessonContent[currentPage];
+
+      return (
+        <div className="bg-brand-bg min-h-screen text-brand-text font-sans flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+          <div className="w-full max-w-4xl h-full flex flex-col">
+            <header className="mb-4">
+              <h1 className="text-2xl sm:text-3xl font-bold text-brand-primary text-center mb-2">Guía Interactiva de Polarización y Corrosión</h1>
+              <ProgressBar current={currentPage} total={totalPages} />
+            </header>
+            <main className={`flex-grow bg-brand-surface p-6 sm:p-8 rounded-lg shadow-2xl overflow-y-auto transition-opacity duration-200 ease-in-out ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+              <ContentPage page={currentContent} />
+            </main>
+            <footer className="mt-4">
+              <Navigation
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPrev={handlePrevPage}
+                onNext={handleNextPage}
+                onGoToPage={handleGoToPage}
+              />
+            </footer>
+          </div>
+        </div>
+      );
+    };
+
+    // Render the App
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+
+    </script>
+</body>
 </html>
